@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>කේතලය — Browser එකේම AI Code Brew කරන්න</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yaldevi:wght@400;600;700&family=Manrope:wght@400;500;700;800&family=Noto+Sans+Sinhala:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0D1B1E; --bg-panel:#122327; --bg-panel-2:#16292E;
+    --line:#22383D; --amber:#E8A33D; --amber-soft:#f0c07a;
+    --green:#5FA777; --text:#F2EFE9; --muted:#8FA6A3; --red:#D9694F;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-deep); color:var(--text); font-family:'Manrope',sans-serif; min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(232,163,61,0.07), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(95,167,119,0.06), transparent 45%);
+  }
+  .sin{font-family:'Noto Sans Sinhala','Manrope',sans-serif;}
+  h1,h2,h3,.display{font-family:'Yaldevi','Noto Sans Sinhala',sans-serif;}
+  ::selection{background:var(--amber); color:#0D1B1E;}
+
+  header{ display:flex; align-items:center; justify-content:space-between; padding:18px 28px; border-bottom:1px solid var(--line); background:linear-gradient(180deg, rgba(22,41,46,0.6), transparent); flex-wrap:wrap; gap:10px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .kettle-icon{width:34px; height:34px;}
+  .kettle-icon svg{width:100%; height:100%;}
+  .brand-text .display{font-size:22px; font-weight:700; color:var(--amber-soft); margin:0;}
+  .brand-text .tag{font-size:12px; color:var(--muted); margin-top:2px;}
+  .status{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); font-family:'JetBrains Mono',monospace;}
+  .status .dot{width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green);}
+  .status.brewing .dot{background:var(--amber); box-shadow:0 0 8px var(--amber); animation:pulse 1s infinite;}
+  .status.error .dot{background:var(--red); box-shadow:0 0 8px var(--red);}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.3;}}
+
+  .banner{
+    margin:16px 28px 0 28px; padding:12px 16px; border-radius:10px;
+    background:rgba(95,167,119,0.08); border:1px solid rgba(95,167,119,0.3);
+    font-size:13px; color:var(--muted); line-height:1.7;
+  }
+  .banner b{color:var(--text);}
+
+  main{ display:grid; grid-template-columns: 400px 1fr; gap:0; min-height:calc(100vh - 74px); }
+  @media (max-width: 880px){ main{grid-template-columns: 1fr;} }
+
+  .left{ border-right:1px solid var(--line); padding:26px; display:flex; flex-direction:column; background:var(--bg-panel); }
+  .left h2{font-size:16px; color:var(--text); margin:0 0 4px 0;}
+  .left .hint{font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.6;}
+
+  .model-picker{ margin-bottom:16px; padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--bg-panel-2); }
+  .model-picker label{font-size:12px; color:var(--muted); display:block; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;}
+  select{
+    width:100%; background:var(--bg-deep); color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:10px; font-family:'Manrope'; font-size:13.5px; outline:none;
+  }
+  select:focus{border-color:var(--amber);}
+  .model-note{font-size:11.5px; color:#5b7370; margin-top:8px; line-height:1.6;}
+
+  textarea{
+    width:100%; min-height:130px; resize:vertical; background:var(--bg-deep); border:1px solid var(--line);
+    border-radius:10px; color:var(--text); padding:14px; font-family:'Noto Sans Sinhala','Manrope',sans-serif;
+    font-size:14.5px; line-height:1.6; outline:none; transition:border-color 0.15s;
+  }
+  textarea:focus{border-color:var(--amber);}
+  textarea::placeholder{color:#5b7370;}
+
+  .brew-btn{
+    margin-top:14px; background:var(--amber); color:#1a1206; border:none; border-radius:10px;
+    padding:13px 18px; font-family:'Yaldevi',sans-serif; font-weight:700; font-size:15px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px; transition:transform 0.1s, background 0.15s;
+  }
+  .brew-btn:hover{background:var(--amber-soft);}
+  .brew-btn:active{transform:scale(0.98);}
+  .brew-btn:disabled{background:#5a5142; color:#8a8474; cursor:wait;}
+  .brew-btn:focus-visible{outline:2px solid var(--amber-soft); outline-offset:2px;}
+
+  .progress-wrap{ margin-top:12px; display:none; }
+  .progress-wrap.show{display:block;}
+  .progress-track{ width:100%; height:8px; background:var(--bg-deep); border-radius:6px; overflow:hidden; border:1px solid var(--line);}
+  .progress-fill{ height:100%; background:linear-gradient(90deg, var(--amber), var(--green)); width:0%; transition:width 0.2s;}
+  .progress-label{font-size:11.5px; color:var(--muted); margin-top:6px; font-family:'JetBrains Mono',monospace;}
+
+  .error-box{ margin-top:12px; padding:12px 14px; background:rgba(217,105,79,0.12); border:1px solid var(--red); border-radius:8px; color:#f3b6a6; font-size:13px; line-height:1.6; display:none;}
+
+  .history{margin-top:22px; flex:1; overflow-y:auto;}
+  .history h3{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:0 0 10px 0; font-weight:600; font-family:'Manrope';}
+  .history-item{ padding:10px 12px; border-radius:8px; margin-bottom:6px; background:var(--bg-panel-2); border:1px solid transparent; font-size:13px; color:var(--muted); cursor:pointer; line-height:1.5; transition:border-color 0.15s, color 0.15s;}
+  .history-item:hover{border-color:var(--line); color:var(--text);}
+  .history-item.active{border-color:var(--amber); color:var(--text);}
+  .empty-hist{font-size:13px; color:#516663; font-style:italic;}
+
+  .right{ padding:0; display:flex; flex-direction:column; position:relative; }
+  .right-empty{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); text-align:center; padding:40px;}
+  .right-empty .kettle-big{width:90px; height:90px; opacity:0.55; margin-bottom:18px;}
+  .right-empty .display{font-size:19px; color:var(--text); margin-bottom:8px;}
+  .right-empty p{font-size:13.5px; max-width:360px; line-height:1.7; margin:0;}
+
+  .brewing-state{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; }
+  .steam-wrap{position:relative; width:70px; height:100px;}
+  .steam{ position:absolute; bottom:36px; width:4px; height:26px; border-radius:4px; background:linear-gradient(180deg, rgba(232,163,61,0), rgba(232,163,61,0.6)); animation:rise 1.8s infinite ease-in;}
+  .steam:nth-child(1){left:18px; animation-delay:0s;}
+  .steam:nth-child(2){left:30px; animation-delay:0.5s;}
+  .steam:nth-child(3){left:42px; animation-delay:1s;}
+  @keyframes rise{ 0%{transform:translateY(0) scaleY(0.6); opacity:0;} 30%{opacity:0.8;} 100%{transform:translateY(-40px) scaleY(1.3); opacity:0;} }
+  .brewing-state .kettle-icon{width:56px; height:56px;}
+  .brewing-text{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--amber-soft);}
+
+  .summary-bar{ padding:12px 20px; font-size:13.5px; color:var(--muted); border-bottom:1px solid var(--line); background:rgba(95,167,119,0.05); display:flex; align-items:center; gap:8px;}
+  .code-toolbar{ display:flex; align-items:center; justify-content:space-between; padding:10px 20px; background:var(--bg-panel-2);}
+  .code-toolbar .fname{font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--muted);}
+  .code-toolbar .actions{display:flex; gap:8px;}
+  .btn-small{ background:transparent; border:1px solid var(--line); color:var(--text); padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer; font-family:'Manrope'; transition:border-color 0.15s, background 0.15s;}
+  .btn-small:hover{border-color:var(--amber); background:rgba(232,163,61,0.08);}
+  .btn-small:focus-visible{outline:2px solid var(--amber-soft); outline-offset:2px;}
+  .btn-small.primary{background:var(--green); border-color:var(--green); color:#0D1B1E; font-weight:700;}
+  .btn-small.primary:hover{background:#79bd91;}
+
+  pre.codeview{ flex:1; margin:0; padding:20px; overflow:auto; font-family:'JetBrains Mono',monospace; font-size:13px; line-height:1.65; color:#dce8e5; background:var(--bg-deep); white-space:pre-wrap; word-break:break-word;}
+  .code-scroll{flex:1; display:flex; flex-direction:column; overflow:hidden;}
+  .cursor-blink{display:inline-block; width:7px; height:15px; background:var(--amber); margin-left:2px; animation:blink 0.9s infinite; vertical-align:middle;}
+  @keyframes blink{0%,49%{opacity:1;} 50%,100%{opacity:0;}}
+
+  footer{ text-align:center; padding:14px; font-size:11.5px; color:#4a615e; border-top:1px solid var(--line);}
+
+  @media (prefers-reduced-motion: reduce){ .status.brewing .dot, .steam, .cursor-blink{animation:none;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="kettle-icon">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M10 26h20a2 2 0 012 2v4a10 10 0 01-10 10h-4a10 10 0 01-10-10v-4a2 2 0 012-2z" fill="#E8A33D"/>
+        <path d="M32 30l10-3v2l-10 4z" fill="#E8A33D"/>
+        <rect x="18" y="14" width="6" height="10" rx="2" fill="#5FA777"/>
+        <circle cx="18" cy="12" r="2" fill="#5FA777"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1 class="display">කේතලය <span style="font-size:13px; color:var(--green); font-weight:500;">local</span></h1>
+      <div class="tag">100% browser එකේම AI — server නෑ, API key නෑ, GitHub Pages එකේ free host කරන්න පුළුවන්</div>
+    </div>
+  </div>
+  <div class="status" id="statusBar">
+    <div class="dot"></div>
+    <span id="statusText">Model load කරගන්න ඕන</span>
+  </div>
+</header>
+
+<div class="banner sin">
+  <b>ඇත්ත කතාව:</b> මේක Claude API එකක් නෙමෙයි — <b>Llama/Qwen</b> කියන open-source කුඩා AI model එකක් ඔයාගේම browser එකේ download වෙලා, GPU (WebGPU) පාවිච්චි කරලා run වෙනවා. ඒකෙන් Claude තරම් smart නෑ, ලොකු/complex code requests වලට අඩුවෙන් හරියන්න පුළුවන් — ඒත් <b>real ම free, unlimited, server-less</b> solution එකක්. පළවෙනි වතාවේ model එක download වෙන්න ටිකක් වෙලාව යනවා (~700MB-1GB), ඊට පස්සේ browser එකේම cache වෙනවා.
+</div>
+
+<main>
+  <div class="left">
+    <div class="model-picker">
+      <label class="sin">AI Model එක තෝරන්න</label>
+      <select id="modelSelect">
+        <option value="Llama-3.2-1B-Instruct-q4f32_1-MLC">Llama 3.2 1B — වේගවත්ම, පොඩි device වලටත් හොඳයි (~700MB)</option>
+        <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 1.5B — multilingual හොඳයි, ටිකක් හෙමිහිට (~1GB)</option>
+      </select>
+      <div class="model-note sin">Model තෝරාගත්තට පස්සේ පළවෙනි "Brew" click එකේදී download වෙනවා. Chrome/Edge (desktop) වගේ WebGPU support කරන browser එකක් ඕන.</div>
+    </div>
+
+    <h2 class="sin">ඔයාගේ idea එක කියන්න</h2>
+    <div class="hint sin">සිංහලෙන්, ඉංග්‍රීසියෙන් හෝ දෙකම මිශ්‍ර කරලා ලියන්න.</div>
+    <textarea id="promptInput" class="sin" placeholder="මොකක්ද ඔයාට හදාගන්න ඕන කියලා විස්තර කරන්න..."></textarea>
+    <button class="brew-btn sin" id="brewBtn" onclick="handleBrew()">
+      <span id="brewBtnText">☕ Code Brew කරන්න</span>
+    </button>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label sin" id="progressLabel">Model download වෙමින්...</div>
+    </div>
+
+    <div id="errorBox" class="error-box sin"></div>
+
+    <div class="history">
+      <h3>පෙර prompts</h3>
+      <div id="historyList" class="empty-hist sin">තවම prompt කිසිවක් නෑ — මුල් එක ඔයාගෙන්!</div>
+    </div>
+  </div>
+
+  <div class="right" id="rightPanel">
+    <div class="right-empty" id="rightEmpty">
+      <div class="kettle-big">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M10 26h20a2 2 0 012 2v4a10 10 0 01-10 10h-4a10 10 0 01-10-10v-4a2 2 0 012-2z" stroke="#8FA6A3" stroke-width="1.5"/>
+          <path d="M32 30l10-3v2l-10 4z" stroke="#8FA6A3" stroke-width="1.5"/>
+          <rect x="18" y="14" width="6" height="10" rx="2" stroke="#8FA6A3" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="display sin">Code මෙතන පෙන්වයි</div>
+      <p class="sin">වම් පැත්තේ model එක තෝරලා, idea එක ලියලා "Code Brew කරන්න" click කරන්න. පළවෙනි වතාවේ model එක download වෙනවා — ඊට පස්සේ hemin ඉක්මනින් වැඩ කරයි.</p>
+    </div>
+  </div>
+</main>
+
+<footer class="sin">කේතලය local — ඔයාගේම browser එකේ WebLLM + open-source model එකක් මත ක්‍රියාත්මක වේ · GitHub Pages එකේ 100% free host කළ හැක</footer>
+
+<script type="module">
+import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+let engine = null;
+let currentModelId = null;
+let history = [];
+let currentContent = "";
+let currentFilename = "code.txt";
+
+const statusBar = document.getElementById('statusBar');
+const statusText = document.getElementById('statusText');
+const brewBtn = document.getElementById('brewBtn');
+const brewBtnText = document.getElementById('brewBtnText');
+const errorBox = document.getElementById('errorBox');
+const progressWrap = document.getElementById('progressWrap');
+const progressFill = document.getElementById('progressFill');
+const progressLabel = document.getElementById('progressLabel');
+const modelSelect = document.getElementById('modelSelect');
+
+function showError(msg){
+  errorBox.textContent = msg;
+  errorBox.style.display = 'block';
+}
+function hideError(){ errorBox.style.display = 'none'; }
+
+function setStatus(text, mode){
+  statusText.textContent = text;
+  statusBar.classList.remove('brewing','error');
+  if(mode) statusBar.classList.add(mode);
+}
+
+async function ensureEngine(){
+  const wantedModel = modelSelect.value;
+  if(engine && currentModelId === wantedModel) return engine;
+
+  if(!navigator.gpu){
+    throw new Error("NO_WEBGPU");
+  }
+
+  progressWrap.classList.add('show');
+  setStatus('Model download වෙමින්...', 'brewing');
+
+  engine = await webllm.CreateMLCEngine(wantedModel, {
+    initProgressCallback: (report) => {
+      const pct = Math.round((report.progress || 0) * 100);
+      progressFill.style.width = pct + '%';
+      progressLabel.textContent = (report.text || 'Loading...') + ' (' + pct + '%)';
+    }
+  });
+
+  currentModelId = wantedModel;
+  progressWrap.classList.remove('show');
+  return engine;
+}
+
+function guessFilename(code, prompt){
+  const p = (prompt || '').toLowerCase();
+  const c = code.toLowerCase();
+  if(c.includes('<!doctype html') || c.includes('<html')) return 'index.html';
+  if(c.includes('def ') && (c.includes('import ') || c.includes('print('))) return 'main.py';
+  if(c.includes('#include')) return 'main.cpp';
+  if(c.includes('public class') || c.includes('public static void main')) return 'Main.java';
+  if(c.includes('select ') && c.includes('from ')) return 'query.sql';
+  if(c.includes('{') && c.includes('function') && !c.includes('<')) return 'script.js';
+  if(c.trim().startsWith('{') || c.trim().startsWith('[')) return 'data.json';
+  return 'code.txt';
+}
+
+function extractCode(fullText){
+  const fenceMatch = fullText.match(/```[a-zA-Z0-9]*\n([\s\S]*?)```/);
+  if(fenceMatch) return fenceMatch[1].trim();
+  return fullText.trim();
+}
+
+function showBrewingState(){
+  const right = document.getElementById('rightPanel');
+  right.innerHTML = `
+    <div class="brewing-state">
+      <div class="steam-wrap">
+        <div class="steam"></div><div class="steam"></div><div class="steam"></div>
+        <div class="kettle-icon" style="position:absolute; bottom:0; left:7px;">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M10 26h20a2 2 0 012 2v4a10 10 0 01-10 10h-4a10 10 0 01-10-10v-4a2 2 0 012-2z" fill="#E8A33D"/>
+            <path d="M32 30l10-3v2l-10 4z" fill="#E8A33D"/>
+            <rect x="18" y="14" width="6" height="10" rx="2" fill="#5FA777"/>
+          </svg>
+        </div>
+      </div>
+      <div class="brewing-text sin" id="brewingLabel">model සූදානම් වෙමින්...</div>
+    </div>`;
+}
+
+function showCodeShell(){
+  const right = document.getElementById('rightPanel');
+  right.innerHTML = `
+    <div class="code-scroll">
+      <div class="code-toolbar">
+        <span class="fname" id="activeFname">brewing...</span>
+        <div class="actions">
+          <button class="btn-small sin" onclick="window.copyCurrent()">Copy</button>
+          <button class="btn-small primary sin" onclick="window.downloadCurrent()">⬇ Download</button>
+        </div>
+      </div>
+      <pre class="codeview" id="codeView"><span class="cursor-blink"></span></pre>
+    </div>`;
+}
+
+function escapeHtml(str){
+  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+window.copyCurrent = function(){
+  navigator.clipboard.writeText(currentContent).catch(()=>{});
+}
+window.downloadCurrent = function(){
+  const blob = new Blob([currentContent], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = currentFilename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  if(!history.length){
+    list.className = 'empty-hist sin';
+    list.textContent = 'තවම prompt කිසිවක් නෑ — මුල් එක ඔයාගෙන්!';
+    return;
+  }
+  list.className = '';
+  list.innerHTML = history.map((h, i) => `
+    <div class="history-item ${i===0?'active':''} sin" data-idx="${i}">${escapeHtml(h.prompt.slice(0,70))}${h.prompt.length>70?'…':''}</div>
+  `).join('');
+  list.querySelectorAll('.history-item').forEach(el => {
+    el.addEventListener('click', () => loadHistory(parseInt(el.dataset.idx)));
+  });
+}
+
+function loadHistory(i){
+  const h = history[i];
+  currentContent = h.content;
+  currentFilename = h.filename;
+  document.getElementById('promptInput').value = h.prompt;
+  showCodeShell();
+  document.getElementById('activeFname').textContent = currentFilename;
+  document.getElementById('codeView').textContent = currentContent;
+  document.querySelectorAll('.history-item').forEach((el, idx) => el.classList.toggle('active', idx === i));
+}
+
+async function handleBrew(){
+  const promptEl = document.getElementById('promptInput');
+  const prompt = promptEl.value.trim();
+  hideError();
+
+  if(!prompt){
+    showError('මුලින්ම ඔයාට ඕන දේ ටිකක් විස්තර කරන්න.');
+    return;
+  }
+
+  brewBtn.disabled = true;
+  brewBtnText.textContent = 'Brewing...';
+  showBrewingState();
+
+  try{
+    const eng = await ensureEngine();
+    setStatus('code brew කරමින්...', 'brewing');
+    const brewingLabel = document.getElementById('brewingLabel');
+    if(brewingLabel) brewingLabel.textContent = 'code steep වෙමින් පවතී...';
+
+    showCodeShell();
+    const codeView = document.getElementById('codeView');
+    const fnameLabel = document.getElementById('activeFname');
+    fnameLabel.textContent = 'writing...';
+
+    const systemPrompt = "You are a concise coding assistant. When the user describes something to build, respond with ONLY a single markdown code fence containing complete, working code for it. Do not add explanation before or after the code fence. Pick the most sensible language/format for the request. The user's request may be in Sinhala, English, or a mix — understand it regardless of language, but keep the code itself in standard code (comments can be in English).";
+
+    const stream = await eng.chat.completions.create({
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: prompt }
+      ],
+      stream: true,
+      temperature: 0.4,
+    });
+
+    let fullText = "";
+    for await (const chunk of stream){
+      const delta = chunk.choices[0]?.delta?.content || "";
+      fullText += delta;
+      codeView.innerHTML = escapeHtml(fullText) + '<span class="cursor-blink"></span>';
+      codeView.scrollTop = codeView.scrollHeight;
+    }
+
+    const code = extractCode(fullText) || fullText.trim();
+    currentContent = code;
+    currentFilename = guessFilename(code, prompt);
+    fnameLabel.textContent = currentFilename;
+    codeView.textContent = code;
+
+    history.unshift({ prompt, content: code, filename: currentFilename });
+    renderHistory();
+
+    setStatus('සූදානම්');
+  }catch(err){
+    console.error("Brew error:", err);
+    if(err && err.message === "NO_WEBGPU"){
+      showError('ඔයාගේ browser එකේ WebGPU support නෑ. Chrome හෝ Edge (desktop, latest version) පාවිච්චි කරලා try කරන්න.');
+    } else {
+      showError('Model එකට/generation එකට ප්‍රශ්නයක් වුනා. ආයෙත් try කරන්න, නැත්නම් වෙන model එකක් තෝරන්න.');
+    }
+    setStatus('error', 'error');
+    document.getElementById('rightPanel').innerHTML = document.getElementById('rightPanel').innerHTML;
+  }finally{
+    brewBtn.disabled = false;
+    brewBtnText.textContent = '☕ Code Brew කරන්න';
+  }
+}
+
+window.handleBrew = handleBrew;
+
+document.getElementById('promptInput').addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleBrew();
+});
+
+if(!navigator.gpu){
+  setStatus('WebGPU support නෑ', 'error');
+  showError('ඔයාගේ browser එකේ WebGPU support නෑ. Chrome හෝ Edge (desktop) පාවිච්චි කරන්න.');
+}
+</script>
+
+</body>
+</html>
